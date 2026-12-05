@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from PyQt6.QtCore import pyqtSignal, Qt
+from PyQt6.QtCore import QSize, pyqtSignal, Qt
 from PyQt6.QtGui import QColor, QPixmap, QPainter, QIcon
 from PyQt6.QtWidgets import (
     QDockWidget,
@@ -13,7 +13,11 @@ from PyQt6.QtWidgets import (
     QSpinBox,
     QSlider,
     QPushButton,
+    QButtonGroup,
     QColorDialog,
+    QDialog,
+    QDialogButtonBox,
+    QToolButton,
     QFontComboBox,
     QGroupBox,
 )
@@ -21,10 +25,20 @@ from PyQt6.QtWidgets import (
 from waysnip.config import AppConfig
 
 
+TRANSPARENT = "#00000000"
+
+
 def _color_icon(color: QColor, size: int = 20) -> QIcon:
     pixmap = QPixmap(size, size)
     pixmap.fill(QColor(0, 0, 0, 0))
     painter = QPainter(pixmap)
+    if color.alpha() < 255:
+        # Checkerboard behind, so (partly) transparent colors are visible.
+        cell = max(3, size // 4)
+        for y in range(0, size, cell):
+            for x in range(0, size, cell):
+                light = (x // cell + y // cell) % 2 == 0
+                painter.fillRect(x, y, cell, cell, QColor(200, 200, 200) if light else QColor(120, 120, 120))
     painter.setBrush(color)
     painter.setPen(QColor(80, 80, 80))
     painter.drawRect(0, 0, size - 1, size - 1)
@@ -35,14 +49,11 @@ def _color_icon(color: QColor, size: int = 20) -> QIcon:
 class _ColorButton(QPushButton):
     """A button that shows a color and opens a color dialog on click."""
 
-    color_changed = pyqtSignal(QColor)
-
     def __init__(self, color: QColor, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._color = color
         self.setFixedSize(28, 28)
         self._update_icon()
-        self.clicked.connect(self._pick_color)
 
     @property
     def color(self) -> QColor:
@@ -56,14 +67,6 @@ class _ColorButton(QPushButton):
     def _update_icon(self) -> None:
         self.setIcon(_color_icon(self._color, 20))
         self.setIconSize(self.size())
-
-    def _pick_color(self) -> None:
-        dlg = QColorDialog(self._color, self)
-        dlg.setOption(QColorDialog.ColorDialogOption.ShowAlphaChannel, True)
-        if dlg.exec():
-            self._color = dlg.selectedColor()
-            self._update_icon()
-            self.color_changed.emit(self._color)
 
 
 class _RecentColorsRow(QWidget):
@@ -105,6 +108,105 @@ class _RecentColorsRow(QWidget):
         self._rebuild()
 
 
+class PenFillDialog(QDialog):
+    """One dialog for both colors: pick Pen or Fill at the top, then the
+    color below; quick colors (transparent first, then recent) set the one
+    selected.  OK returns both."""
+
+    def __init__(
+        self,
+        pen: QColor,
+        fill: QColor,
+        recent: list[str],
+        start: str = "pen",
+        parent: QWidget | None = None,
+    ) -> None:
+        super().__init__(parent)
+        self.setWindowTitle("Colors")
+        self._colors = {"pen": QColor(pen), "fill": QColor(fill)}
+        self._active = start
+        layout = QVBoxLayout(self)
+
+        # Pen / Fill selector
+        selector = QHBoxLayout()
+        self._group = QButtonGroup(self)
+        self._group.setExclusive(True)
+        self._tabs: dict[str, QToolButton] = {}
+        for key, label in (("pen", "Pen"), ("fill", "Fill")):
+            btn = QToolButton()
+            btn.setText(label)
+            btn.setCheckable(True)
+            btn.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+            btn.setIconSize(QSize(20, 20))
+            btn.clicked.connect(lambda _checked, k=key: self.select(k))
+            self._group.addButton(btn)
+            selector.addWidget(btn)
+            self._tabs[key] = btn
+        selector.addStretch()
+        layout.addLayout(selector)
+
+        # Quick colors: transparent always first, then recent ones
+        quick = QHBoxLayout()
+        quick.addWidget(QLabel("Quick:"))
+        self._quick: list[QPushButton] = []
+        colors = [TRANSPARENT] + [c for c in recent if QColor(c).alpha() > 0][:8]
+        for hex_color in colors:
+            color = QColor(hex_color)
+            btn = QPushButton()
+            btn.setFixedSize(22, 22)
+            btn.setIcon(_color_icon(color, 18))
+            btn.setIconSize(QSize(18, 18))
+            btn.setFlat(True)
+            btn.setToolTip("Transparent" if color.alpha() == 0 else hex_color)
+            btn.clicked.connect(lambda _checked, c=color: self._picker.setCurrentColor(c))
+            quick.addWidget(btn)
+            self._quick.append(btn)
+        quick.addStretch()
+        layout.addLayout(quick)
+
+        # Qt's color picker, embedded
+        self._picker = QColorDialog(self)
+        self._picker.setWindowFlags(Qt.WindowType.Widget)
+        self._picker.setOptions(
+            QColorDialog.ColorDialogOption.NoButtons
+            | QColorDialog.ColorDialogOption.ShowAlphaChannel
+            | QColorDialog.ColorDialogOption.DontUseNativeDialog
+        )
+        self._picker.currentColorChanged.connect(self._on_color_changed)
+        layout.addWidget(self._picker)
+
+        buttons = QDialogButtonBox(
+            QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
+        )
+        buttons.accepted.connect(self.accept)
+        buttons.rejected.connect(self.reject)
+        layout.addWidget(buttons)
+
+        self._update_tabs()
+        self.select(start)
+
+    def select(self, key: str) -> None:
+        self._active = key
+        self._tabs[key].setChecked(True)
+        self._picker.blockSignals(True)
+        self._picker.setCurrentColor(self._colors[key])
+        self._picker.blockSignals(False)
+
+    def _on_color_changed(self, color: QColor) -> None:
+        self._colors[self._active] = QColor(color)
+        self._update_tabs()
+
+    def _update_tabs(self) -> None:
+        for key, btn in self._tabs.items():
+            btn.setIcon(_color_icon(self._colors[key], 20))
+
+    def pen_color(self) -> QColor:
+        return QColor(self._colors["pen"])
+
+    def fill_color(self) -> QColor:
+        return QColor(self._colors["fill"])
+
+
 class PropertiesPanel(QDockWidget):
     """Right-side dock widget for editing annotation properties."""
 
@@ -131,7 +233,7 @@ class PropertiesPanel(QDockWidget):
         pen_row = QHBoxLayout()
         pen_row.addWidget(QLabel("Pen:"))
         self._pen_color_btn = _ColorButton(QColor(255, 0, 0))
-        self._pen_color_btn.color_changed.connect(self._on_pen_color_changed)
+        self._pen_color_btn.clicked.connect(lambda: self.open_color_dialog("pen"))
         pen_row.addWidget(self._pen_color_btn)
         pen_row.addStretch()
         color_layout.addLayout(pen_row)
@@ -139,7 +241,7 @@ class PropertiesPanel(QDockWidget):
         fill_row = QHBoxLayout()
         fill_row.addWidget(QLabel("Fill:"))
         self._fill_color_btn = _ColorButton(QColor(0, 0, 0, 0))
-        self._fill_color_btn.color_changed.connect(self._on_fill_color_changed)
+        self._fill_color_btn.clicked.connect(lambda: self.open_color_dialog("fill"))
         fill_row.addWidget(self._fill_color_btn)
         fill_row.addStretch()
         color_layout.addLayout(fill_row)
@@ -170,7 +272,8 @@ class PropertiesPanel(QDockWidget):
         opacity_row = QHBoxLayout()
         opacity_row.addWidget(QLabel("Opacity:"))
         self._opacity_slider = QSlider(Qt.Orientation.Horizontal)
-        self._opacity_slider.setRange(0, 100)
+        # Not 0: a fully transparent annotation can't be seen or clicked.
+        self._opacity_slider.setRange(5, 100)
         self._opacity_slider.setValue(100)
         self._opacity_slider.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self._opacity_slider.valueChanged.connect(self._on_opacity_changed)
@@ -189,6 +292,8 @@ class PropertiesPanel(QDockWidget):
         family_row = QHBoxLayout()
         family_row.addWidget(QLabel("Family:"))
         self._font_combo = QFontComboBox()
+        # Not editable, so a click anywhere in the field opens the list.
+        self._font_combo.setEditable(False)
         self._font_combo.setCurrentFont(
             __import__("PyQt6.QtGui", fromlist=["QFont"]).QFont("Sans")
         )
@@ -276,15 +381,33 @@ class PropertiesPanel(QDockWidget):
 
     # --- Slots ---
 
-    def _on_pen_color_changed(self, color: QColor) -> None:
-        self._config.add_recent_color(color.name(QColor.NameFormat.HexArgb))
-        self._recent_row.update_colors(self._config.editor.recent_colors)
-        self.properties_changed.emit({"pen_color": color})
+    def open_color_dialog(self, start: str) -> None:
+        dlg = PenFillDialog(
+            self._pen_color_btn.color,
+            self._fill_color_btn.color,
+            self._config.editor.recent_colors,
+            start,
+            self,
+        )
+        if dlg.exec():
+            self.apply_dialog_colors(dlg.pen_color(), dlg.fill_color())
 
-    def _on_fill_color_changed(self, color: QColor) -> None:
-        self._config.add_recent_color(color.name(QColor.NameFormat.HexArgb))
+    def apply_dialog_colors(self, pen: QColor, fill: QColor) -> None:
+        """Apply the dialog's colors; both together are one change."""
+        changed: dict = {}
+        if pen != self._pen_color_btn.color:
+            changed["pen_color"] = pen
+        if fill != self._fill_color_btn.color:
+            changed["fill_color"] = fill
+        if not changed:
+            return
+        for color in changed.values():
+            if color.alpha() > 0:
+                self._config.add_recent_color(color.name(QColor.NameFormat.HexArgb))
         self._recent_row.update_colors(self._config.editor.recent_colors)
-        self.properties_changed.emit({"fill_color": color})
+        self._pen_color_btn.color = pen
+        self._fill_color_btn.color = fill
+        self.properties_changed.emit(changed)
 
     def _on_recent_color_picked(self, color: QColor) -> None:
         self._pen_color_btn.color = color

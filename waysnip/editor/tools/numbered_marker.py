@@ -22,6 +22,7 @@ class NumberedMarkerItem(BaseAnnotationItem):
     """A numbered circle marker."""
 
     item_type = "numbered_marker"
+    corner_handles_only = True
 
     # Class-level creation counter for ordering
     _creation_counter: int = 0
@@ -39,13 +40,13 @@ class NumberedMarkerItem(BaseAnnotationItem):
         self._creation_order: int = NumberedMarkerItem._creation_counter
 
     def apply_drawing_properties(self, props: dict) -> None:
-        """Apply properties, mapping pen_color→circle_color, fill_color→text_color."""
+        """Apply properties, mapping fill_color→circle_color, pen_color→text_color."""
         super().apply_drawing_properties(props)
-        if "pen_color" in props:
-            color = props["pen_color"]
-            self._circle_color = QColor(color) if isinstance(color, str) else color
         if "fill_color" in props:
             color = props["fill_color"]
+            self._circle_color = QColor(color) if isinstance(color, str) else color
+        if "pen_color" in props:
+            color = props["pen_color"]
             self._text_color = QColor(color) if isinstance(color, str) else color
 
     @property
@@ -56,6 +57,28 @@ class NumberedMarkerItem(BaseAnnotationItem):
     def number(self, value: int) -> None:
         self._number = value
         self.update()
+
+    # The properties panel sets pen_color and fill_color on the selected
+    # item; for a marker fill is the circle and pen is the number, as when
+    # the marker is created (apply_drawing_properties).
+
+    @property
+    def pen_color(self) -> QColor:
+        return self._text_color
+
+    @pen_color.setter
+    def pen_color(self, color: QColor) -> None:
+        self._pen_color = color
+        self.text_color = color
+
+    @property
+    def fill_color(self) -> QColor:
+        return self._circle_color
+
+    @fill_color.setter
+    def fill_color(self, color: QColor) -> None:
+        self._fill_color = color
+        self.circle_color = color
 
     @property
     def circle_color(self) -> QColor:
@@ -85,6 +108,40 @@ class NumberedMarkerItem(BaseAnnotationItem):
         self._size = max(16.0, value)
         self._update_handles()
         self.update()
+
+    # --- Resizing: the corner handles scale the marker proportionally ---
+
+    def resize_state(self) -> tuple[float, float, float]:
+        return (self._size, self.pos().x(), self.pos().y())
+
+    def resize_start_state(self) -> tuple[float, float, float]:
+        return self._resize_start_state
+
+    def apply_resize_state(self, state: tuple[float, float, float]) -> None:
+        size, x, y = state
+        self.size = size
+        self.setPos(x, y)
+
+    def begin_resize(self, handle_position: str) -> None:
+        """Remember where a handle drag started; set_rect works from it."""
+        self._resize_handle_position = handle_position
+        self._resize_start_state = self.resize_state()
+        self._resize_start_rect = QRectF(self._content_rect())
+
+    def set_rect(self, rect: QRectF) -> None:
+        """Scale the marker to fit RECT, given relative to where the drag
+        started; the corner opposite the dragged one stays in place."""
+        start = self._resize_start_rect
+        sx = rect.width() / start.width()
+        sy = rect.height() / start.height()
+        scale = sx if abs(sx - 1) > abs(sy - 1) else sy
+        start_size, x0, y0 = self._resize_start_state
+        self.size = start_size * scale
+        half = self._size / 2
+        handle = self._resize_handle_position
+        x = x0 + start.right() - half if "left" in handle else x0 + start.left() + half
+        y = y0 + start.bottom() - half if "top" in handle else y0 + start.top() + half
+        self.setPos(x, y)
 
     def _content_rect(self) -> QRectF:
         r = self._size / 2

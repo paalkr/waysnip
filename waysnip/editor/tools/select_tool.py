@@ -26,6 +26,7 @@ class SelectTool(BaseTool):
         self._drag_item: BaseAnnotationItem | None = None
         self._drag_start_pos: QPointF = QPointF()
         self._drag_item_start: QPointF = QPointF()
+        self._drag_starts: dict[BaseAnnotationItem, QPointF] = {}
         self._rubber_band: QGraphicsRectItem | None = None
         self._rubber_origin: QPointF = QPointF()
         self._resizing: bool = False
@@ -58,8 +59,15 @@ class SelectTool(BaseTool):
                 self._resize_start_pos = pos
                 if hasattr(parent, "_content_rect"):
                     self._resize_start_rect = QRectF(parent._content_rect())
+                if hasattr(parent, "begin_resize"):
+                    parent.begin_resize(item_at.position)
                 event.accept()
                 return
+
+        # A click on an item's child (the text of a text item) belongs to
+        # the annotation item that owns it.
+        while item_at is not None and not isinstance(item_at, BaseAnnotationItem):
+            item_at = item_at.parentItem()
 
         # Check if clicking on an annotation item
         if isinstance(item_at, BaseAnnotationItem):
@@ -71,6 +79,12 @@ class SelectTool(BaseTool):
             self._drag_item = item_at
             self._drag_start_pos = pos
             self._drag_item_start = QPointF(item_at.pos())
+            # Every selected item moves with the drag; remember them all.
+            self._drag_starts = {
+                item: QPointF(item.pos())
+                for item in scene.selectedItems()
+                if isinstance(item, BaseAnnotationItem)
+            }
             event.accept()
             return
 
@@ -111,9 +125,16 @@ class SelectTool(BaseTool):
 
     def mouse_release(self, scene: QGraphicsScene, event: QGraphicsSceneMouseEvent) -> None:
         if self._resizing:
-            from waysnip.editor.commands import ResizeItemCommand
+            from waysnip.editor.commands import ResizeItemCommand, ResizeStateCommand
 
-            if self._resize_item and hasattr(self._resize_item, "_content_rect"):
+            if self._resize_item and hasattr(self._resize_item, "resize_state"):
+                old_state = self._resize_item.resize_start_state()
+                new_state = self._resize_item.resize_state()
+                if old_state != new_state and hasattr(scene, "undo_stack"):
+                    scene.undo_stack.push(
+                        ResizeStateCommand(self._resize_item, old_state, new_state)
+                    )
+            elif self._resize_item and hasattr(self._resize_item, "_content_rect"):
                 new_rect = self._resize_item._content_rect()
                 if self._resize_start_rect != new_rect:
                     cmd = ResizeItemCommand(
@@ -130,11 +151,20 @@ class SelectTool(BaseTool):
         if self._dragging and self._drag_item:
             from waysnip.editor.commands import MoveItemCommand
 
-            new_pos = self._drag_item.pos()
-            if self._drag_item_start != new_pos:
-                cmd = MoveItemCommand(scene, self._drag_item, self._drag_item_start, new_pos)
-                if hasattr(scene, "undo_stack"):
-                    scene.undo_stack.push(cmd)
+            moved = [
+                (item, start, QPointF(item.pos()))
+                for item, start in self._drag_starts.items()
+                if item.pos() != start
+            ]
+            if moved and hasattr(scene, "undo_stack"):
+                # One undo step for the whole drag, however many items moved.
+                scene.undo_stack.beginMacro(
+                    "Move " + (moved[0][0].item_type if len(moved) == 1 else "items")
+                )
+                for item, start, new_pos in moved:
+                    scene.undo_stack.push(MoveItemCommand(scene, item, start, new_pos))
+                scene.undo_stack.endMacro()
+            self._drag_starts = {}
             self._dragging = False
             self._drag_item = None
             event.accept()

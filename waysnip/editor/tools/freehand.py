@@ -13,7 +13,12 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from waysnip.editor.tools.base import BaseTool, BaseAnnotationItem, register_item_type
+from waysnip.editor.tools.base import (
+    BaseTool,
+    BaseAnnotationItem,
+    register_item_type,
+    scale_points,
+)
 from waysnip.constants import HANDLE_HALF
 
 
@@ -36,6 +41,19 @@ class FreehandItem(BaseAnnotationItem):
         else:
             self._path.lineTo(point)
         self.prepareGeometryChange()
+        self.update()
+
+    def set_rect(self, rect: QRectF) -> None:
+        """Stretch the stroke so its box becomes RECT."""
+        self.prepareGeometryChange()
+        self._points = scale_points(self._points, self._path.boundingRect(), rect)
+        self._path = QPainterPath()
+        for i, (x, y) in enumerate(self._points):
+            if i == 0:
+                self._path.moveTo(QPointF(x, y))
+            else:
+                self._path.lineTo(QPointF(x, y))
+        self._update_handles()
         self.update()
 
     def _content_rect(self) -> QRectF:

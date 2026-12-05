@@ -54,3 +54,7 @@ Different DPI across monitors is a known limitation. Region and fullscreen captu
 ## WaySnip doesn't start in the tray on login
 
 Make sure you ran `waysnip setup`. This creates an autostart entry at `~/.config/autostart/waysnip.desktop`. Check that the file exists and that `X-GNOME-Autostart-enabled` is set to `true`.
+
+## Where are the logs?
+
+WaySnip logs to `~/.local/state/waysnip/waysnip.log` (or `$XDG_STATE_HOME/waysnip/`): which capture backend was used and how long it took, commands the tray received, where snips were auto-saved, and crashes. The file is rotated daily and at 5 MB, and rotated files older than 7 days are deleted.

@@ -105,8 +105,56 @@ QLineEdit:focus, QSpinBox:focus, QComboBox:focus {
 }
 
 QComboBox::drop-down {
+    subcontrol-origin: padding;
+    subcontrol-position: center right;
+    width: 20px;
     border: none;
-    padding-right: 6px;
+}
+
+/* A stylesheet on these widgets turns off the style's own arrows, so draw
+   them here.  @ICONS@ is replaced with the icon folder when loading. */
+QComboBox::down-arrow {
+    image: url(@ICONS@/arrow-down.svg);
+    width: 10px;
+    height: 10px;
+}
+
+QSpinBox {
+    padding-right: 22px;
+}
+
+QSpinBox::up-button, QSpinBox::down-button {
+    subcontrol-origin: border;
+    width: 20px;
+    border: none;
+    border-left: 1px solid #555;
+    background-color: #404040;
+}
+
+QSpinBox::up-button {
+    subcontrol-position: top right;
+    border-top-right-radius: 4px;
+}
+
+QSpinBox::down-button {
+    subcontrol-position: bottom right;
+    border-bottom-right-radius: 4px;
+}
+
+QSpinBox::up-button:hover, QSpinBox::down-button:hover {
+    background-color: #4a4a4a;
+}
+
+QSpinBox::up-arrow {
+    image: url(@ICONS@/arrow-up.svg);
+    width: 10px;
+    height: 10px;
+}
+
+QSpinBox::down-arrow {
+    image: url(@ICONS@/arrow-down.svg);
+    width: 10px;
+    height: 10px;
 }
 
 QComboBox QAbstractItemView {

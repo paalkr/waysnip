@@ -11,7 +11,7 @@
 
 WaySnip auto-detects the compositor via `XDG_CURRENT_DESKTOP` and falls through to the next backend if the preferred one isn't installed or fails. The fall-through order is the preferred binary, then the `org.freedesktop.portal.Screenshot` D-Bus portal, then the other binary.
 
-On GNOME 49 and newer (Ubuntu 26.04+), `gnome-screenshot` no longer has access to the shell's screenshot API and fails with `AccessDenied`. WaySnip falls through to the portal there. `waysnip setup` pre-grants the portal permission so captures stay silent (no per-shot dialog).
+On GNOME 49 and newer (Ubuntu 26.04+), `gnome-screenshot` no longer has access to the shell's screenshot API: it fails with `AccessDenied`, or on some builds hangs until WaySnip's timeout. WaySnip goes to the portal first there. `waysnip setup` pre-grants the portal permission so captures stay silent (no per-shot dialog).
 
 Install system dependencies on Ubuntu/Debian:
 

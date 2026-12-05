@@ -43,12 +43,13 @@ WaySnip captures across all monitors in region and fullscreen modes. Different D
 
 ## Capture backends
 
-WaySnip dispatches to one of two screen-capture binaries based on the active compositor (read from `XDG_CURRENT_DESKTOP`):
+WaySnip picks the order of its capture backends from the active compositor (read from `XDG_CURRENT_DESKTOP`), and on GNOME from its version:
 
-| Compositor | Preferred backend | Fall-through |
-|---|---|---|
-| GNOME, Unity | `gnome-screenshot` | `grim` |
-| sway, Hyprland, Wayfire, river, wlroots | `grim` | `gnome-screenshot` |
-| Other / unknown | `gnome-screenshot` | `grim` |
+| Compositor | Tried in order |
+|---|---|
+| GNOME 49 and newer | screenshot portal, `gnome-screenshot`, `grim` |
+| GNOME before 49, Unity | `gnome-screenshot`, screenshot portal, `grim` |
+| sway, Hyprland, Wayfire, river, wlroots | `grim`, screenshot portal, `gnome-screenshot` |
+| Other / unknown | `gnome-screenshot`, screenshot portal, `grim` |
 
-If the preferred backend is missing or fails (timeout, nonzero return, empty output), WaySnip automatically tries the other one. Install whichever fits your compositor (see [Install](install.md)).
+If a backend is missing or fails (timeout, nonzero return, empty output), WaySnip tries the next one. Each capture is logged with the backend used and how long it took (see [FAQ](faq.md#where-are-the-logs)). Install whichever fits your compositor (see [Install](install.md)).

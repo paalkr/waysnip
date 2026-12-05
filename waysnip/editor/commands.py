@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 from typing import Any
 
 from PyQt6.QtCore import QPointF, QRectF
@@ -21,6 +22,9 @@ class AddItemCommand(QUndoCommand):
 
     def redo(self) -> None:
         self._scene.addItem(self._item)
+        # Select what was just drawn, so property changes apply to it.
+        # (The drawing tools clear the selection when a new shape starts.)
+        self._item.setSelected(True)
 
     def undo(self) -> None:
         self._scene.removeItem(self._item)
@@ -89,6 +93,25 @@ class ResizeItemCommand(QUndoCommand):
             self._item.set_rect(self._old_rect)
 
 
+class ResizeStateCommand(QUndoCommand):
+    """Resize an item whose size is not a plain rect (a text box scales its font).
+
+    The item provides resize_state() and apply_resize_state(state).
+    """
+
+    def __init__(self, item: BaseAnnotationItem, old_state: Any, new_state: Any) -> None:
+        super().__init__("Resize " + (item.item_type or "item"))
+        self._item = item
+        self._old_state = old_state
+        self._new_state = new_state
+
+    def redo(self) -> None:
+        self._item.apply_resize_state(self._new_state)
+
+    def undo(self) -> None:
+        self._item.apply_resize_state(self._old_state)
+
+
 class ReorderItemCommand(QUndoCommand):
     """Change the z-order of one or two items (for swap operations)."""
 
@@ -145,3 +168,48 @@ class ChangePropertyCommand(QUndoCommand):
 
     def undo(self) -> None:
         setattr(self._item, self._property_name, self._old_value)
+
+
+class ChangePropertiesCommand(QUndoCommand):
+    """Change properties (colors, width, opacity, font) on selected items.
+
+    CHANGES is a list of (item, property name, old value, new value).
+    Repeated changes to the same properties of the same items within
+    MERGE_SECONDS (a slider drag, spin box steps) become one undo step.
+    """
+
+    MERGE_SECONDS = 1.0
+
+    def __init__(self, changes: list[tuple[BaseAnnotationItem, str, Any, Any]]) -> None:
+        names = sorted({name for _, name, _, _ in changes})
+        super().__init__("Change " + ", ".join(n.replace("_", " ") for n in names))
+        self._changes = changes
+        self._time = time.monotonic()
+
+    def _key(self) -> list[tuple[int, str]]:
+        return [(id(item), name) for item, name, _, _ in self._changes]
+
+    def id(self) -> int:  # noqa: A003 - QUndoCommand API
+        return 0x5741  # any fixed id: lets mergeWith be called
+
+    def mergeWith(self, other: QUndoCommand) -> bool:  # noqa: N802
+        if not isinstance(other, ChangePropertiesCommand):
+            return False
+        if other._key() != self._key():
+            return False
+        if other._time - self._time > self.MERGE_SECONDS:
+            return False
+        self._changes = [
+            (item, name, old, new)
+            for (item, name, old, _), (_, _, _, new) in zip(self._changes, other._changes)
+        ]
+        self._time = other._time
+        return True
+
+    def redo(self) -> None:
+        for item, name, _, new in self._changes:
+            setattr(item, name, new)
+
+    def undo(self) -> None:
+        for item, name, old, _ in reversed(self._changes):
+            setattr(item, name, old)

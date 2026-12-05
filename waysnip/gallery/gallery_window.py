@@ -132,6 +132,11 @@ class GalleryWindow(QMainWindow):
         if not pm.isNull():
             QApplication.clipboard().setPixmap(pm)
 
+    def _show_and_raise(self) -> None:
+        self.show()
+        self.raise_()
+        self.activateWindow()
+
     def _open_in_editor(self, index: QModelIndex) -> None:
         path_str = index.data(ThumbnailRoles.PathRole)
         if not path_str:
@@ -158,6 +163,7 @@ class GalleryWindow(QMainWindow):
             return
 
         win = EditorWindow(pm, self._config, annotations=annotations, save_path=path_str)
+        win.gallery_requested.connect(self._show_and_raise)
         # Keep reference so window isn't garbage collected
         if not hasattr(self, "_editor_windows"):
             self._editor_windows = []

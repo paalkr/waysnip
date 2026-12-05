@@ -27,6 +27,7 @@ class TextItem(BaseAnnotationItem):
     """A text annotation with inline editing support."""
 
     item_type = "text"
+    corner_handles_only = True
 
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
@@ -46,11 +47,35 @@ class TextItem(BaseAnnotationItem):
         if "pen_color" in props:
             color = props["pen_color"]
             self._text_color = QColor(color) if isinstance(color, str) else color
+        if "fill_color" in props:
+            color = props["fill_color"]
+            self._background_color = QColor(color) if isinstance(color, str) else color
         if "font_family" in props:
             self._font_family = props["font_family"]
         if "font_size" in props:
             self._font_size = max(6, props["font_size"])
         self._ensure_text_item()
+
+    # The properties panel sets pen_color and fill_color on the selected
+    # item; for text they are the text color and the background.
+
+    @property
+    def pen_color(self) -> QColor:
+        return self._text_color
+
+    @pen_color.setter
+    def pen_color(self, color: QColor) -> None:
+        self._pen_color = color
+        self.text_color = color
+
+    @property
+    def fill_color(self) -> QColor:
+        return self._background_color
+
+    @fill_color.setter
+    def fill_color(self, color: QColor) -> None:
+        self._fill_color = color
+        self.background_color = color
 
     @property
     def font_family(self) -> str:
@@ -101,7 +126,14 @@ class TextItem(BaseAnnotationItem):
     def _apply_font(self) -> None:
         if self._text_item:
             font = QFont(self._font_family, self._font_size)
+            self.prepareGeometryChange()
             self._text_item.setFont(font)
+            self._update_handles()
+
+    def _on_text_changed(self) -> None:
+        """Grow or shrink the box, and move its handles, as the text changes."""
+        self.prepareGeometryChange()
+        self._update_handles()
 
     def _ensure_text_item(self) -> QGraphicsTextItem:
         if self._text_item is None:
@@ -111,6 +143,7 @@ class TextItem(BaseAnnotationItem):
             self._text_item.setFont(font)
             if self._text:
                 self._text_item.setPlainText(self._text)
+            self._text_item.document().contentsChanged.connect(self._on_text_changed)
         return self._text_item
 
     def start_editing(self) -> None:
@@ -126,10 +159,50 @@ class TextItem(BaseAnnotationItem):
     def stop_editing(self) -> None:
         """Disable inline text editing."""
         if self._text_item:
+            # Drop the select-all from start_editing, or it stays painted.
+            cursor = self._text_item.textCursor()
+            cursor.clearSelection()
+            self._text_item.setTextCursor(cursor)
             self._text_item.setTextInteractionFlags(Qt.TextInteractionFlag.NoTextInteraction)
             self._text_item.clearFocus()
             self._text = self._text_item.toPlainText()
         self._editing = False
+
+    # --- Resizing: the corner handles scale the font ---
+
+    def resize_state(self) -> tuple[int, float, float]:
+        return (self._font_size, self.pos().x(), self.pos().y())
+
+    def resize_start_state(self) -> tuple[int, float, float]:
+        return self._resize_start_state
+
+    def apply_resize_state(self, state: tuple[int, float, float]) -> None:
+        size, x, y = state
+        self.font_size = size
+        self.setPos(x, y)
+
+    def begin_resize(self, handle_position: str) -> None:
+        """Remember where a handle drag started; set_rect works from it."""
+        self._resize_handle_position = handle_position
+        self._resize_start_state = self.resize_state()
+        self._resize_start_rect = QRectF(self._content_rect())
+
+    def set_rect(self, rect: QRectF) -> None:
+        """Scale the font so the box fits RECT, given relative to where the
+        drag started; the corner opposite the dragged one stays in place."""
+        start = self._resize_start_rect
+        if start.width() <= 0 or start.height() <= 0:
+            return
+        sx = rect.width() / start.width()
+        sy = rect.height() / start.height()
+        scale = sx if abs(sx - 1) > abs(sy - 1) else sy
+        start_size, x0, y0 = self._resize_start_state
+        self.font_size = max(6, round(start_size * scale))
+        new = self._content_rect()
+        handle = self._resize_handle_position
+        x = x0 + start.right() - new.width() if "left" in handle else x0
+        y = y0 + start.bottom() - new.height() if "top" in handle else y0
+        self.setPos(x, y)
 
     def _content_rect(self) -> QRectF:
         text_item = self._ensure_text_item()

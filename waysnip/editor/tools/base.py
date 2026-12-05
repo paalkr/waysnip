@@ -69,6 +69,8 @@ class ResizeHandle(QGraphicsRectItem):
         self.setPen(QPen(QColor(0, 120, 215), 1))
         self.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIsMovable, False)
         self.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIsSelectable, False)
+        # Stay fully visible when the annotation itself is made transparent.
+        self.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIgnoresParentOpacity, True)
         self.setCursor(self._cursor_for_position(position))
         self.setZValue(1000)
         self.setVisible(False)
@@ -115,6 +117,9 @@ class BaseAnnotationItem(QGraphicsItem):
 
     # Type identifier for serialization — subclasses must override
     item_type: str = ""
+
+    # Items that only scale proportionally show just the corner handles.
+    corner_handles_only: bool = False
 
     def __init__(self, parent: QGraphicsItem | None = None) -> None:
         super().__init__(parent)
@@ -219,7 +224,8 @@ class BaseAnnotationItem(QGraphicsItem):
         visible = self.isSelected()
         for handle in self._handles:
             handle.update_position(rect)
-            handle.setVisible(visible)
+            is_side = handle.position in ("top", "right", "bottom", "left")
+            handle.setVisible(visible and not (self.corner_handles_only and is_side))
 
     def _content_rect(self) -> QRectF:
         """Return the content rect (without handle margins).
@@ -300,6 +306,30 @@ class BaseAnnotationItem(QGraphicsItem):
         data["x"] = data.get("x", 0) + 20
         data["y"] = data.get("y", 0) + 20
         return BaseAnnotationItem.deserialize(data)
+
+
+# --- Resizing point-based items (freehand, highlight) ---
+
+
+def scale_points(
+    points: list[tuple[float, float]], old: QRectF, new: QRectF
+) -> list[tuple[float, float]]:
+    """Map POINTS from rect OLD onto rect NEW.
+
+    On an axis where OLD has no extent (a straight horizontal or vertical
+    stroke), the points are only moved, not stretched.
+    """
+
+    def _map(v: float, o0: float, ow: float, n0: float, nw: float) -> float:
+        return n0 + (v - o0) * nw / ow if ow > 0 else v + (n0 - o0)
+
+    return [
+        (
+            _map(x, old.left(), old.width(), new.left(), new.width()),
+            _map(y, old.top(), old.height(), new.top(), new.height()),
+        )
+        for x, y in points
+    ]
 
 
 # --- Type registry for deserialization ---

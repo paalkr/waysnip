@@ -23,12 +23,13 @@ After confirming the region, the editor opens with your screenshot.
 
 - The toolbar at the top has all annotation tools (rectangle, arrow, text, blur, etc.)
 - Pick a tool and draw on the image
-- Use the color picker and width controls to style your annotations
-- **Ctrl+Z** to undo, **Ctrl+Y** to redo
+- Use the color buttons and width controls to style your annotations: either color button opens one dialog for both pen and fill, with quick colors (transparent first)
+- **Ctrl+Z** to undo, **Ctrl+Y** to redo, or the Undo and Redo buttons after Crop in the toolbar
+- **Ctrl+G** opens the gallery
 - **Ctrl+S** to save, **Ctrl+C** to copy to clipboard
 - Right-click a selected annotation for a context menu (reorder layers, delete, clone)
 
-Each tool remembers its own drawing settings. Change the pen color for arrows and it stays that way next time you use arrows, without affecting other tools.
+Each tool remembers its own drawing settings. Change the pen color for arrows (with the arrow tool, or on a selected arrow) and it stays that way next time you use arrows, without affecting other tools.
 
 Annotations are saved inside the PNG file. When you open the image later, you can still move and edit every annotation.
 
