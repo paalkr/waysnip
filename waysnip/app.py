@@ -17,8 +17,6 @@ from waysnip.config import AppConfig
 from waysnip.constants import APP_DISPLAY_NAME, SOCKET_NAME_TEMPLATE
 from waysnip.log import setup_logging
 
-log = logging.getLogger("waysnip.app")
-
 # ---------------------------------------------------------------------------
 # Optional imports for modules built by other agents.  Stubs are used when
 # the real modules are not yet available.
@@ -28,6 +26,8 @@ from waysnip.capture.region_selector import RegionSelector
 from waysnip.capture.clipboard import ClipboardManager
 from waysnip.editor.editor_window import EditorWindow
 from waysnip.save import save_screenshot
+
+log = logging.getLogger("waysnip.app")
 
 
 def _socket_name() -> str:

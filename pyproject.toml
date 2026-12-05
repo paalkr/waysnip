@@ -24,7 +24,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8.0", "pytest-qt>=4.0", "ruff>=0.5"]
+dev = ["pytest>=8.0", "pytest-qt>=4.0", "ruff>=0.15,<0.16"]
 docs = ["mkdocs-material>=9.0"]
 
 [project.scripts]

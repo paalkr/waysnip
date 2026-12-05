@@ -38,7 +38,7 @@ def test_new_marker_fill_is_circle_pen_is_number(qapp):
 
 
 def _drag_corner(scene, item, position, delta):
-    from PyQt6.QtCore import QPointF, QRectF, Qt
+    from PyQt6.QtCore import QRectF, Qt
     from PyQt6.QtGui import QUndoStack
 
     from waysnip.editor.tools.select_tool import SelectTool
