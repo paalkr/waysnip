@@ -21,7 +21,7 @@
       
       
       <link rel="icon" href="../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.6">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -29,10 +29,10 @@
       
     
     
-      <link rel="stylesheet" href="../assets/stylesheets/main.484c7ddc.min.css">
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
       
         
-        <link rel="stylesheet" href="../assets/stylesheets/palette.ab4e12ef.min.css">
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
       
       
 
@@ -328,10 +328,21 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#install-via-pipx-recommended" class="md-nav__link">
+  <a href="#install-via-uv-recommended" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Install via pipx (recommended)
+        Install via uv (recommended)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#install-via-pipx" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Install via pipx
       
     </span>
   </a>
@@ -617,10 +628,21 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#install-via-pipx-recommended" class="md-nav__link">
+  <a href="#install-via-uv-recommended" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Install via pipx (recommended)
+        Install via uv (recommended)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#install-via-pipx" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Install via pipx
       
     </span>
   </a>
@@ -695,14 +717,26 @@
 <h2 id="prerequisites">Prerequisites</h2>
 <ul>
 <li>Python 3.12 or newer</li>
-<li>Ubuntu 24.04 or similar Wayland-based desktop</li>
+<li>A Wayland-based Linux desktop</li>
 <li><code>wl-clipboard</code> (for clipboard support)</li>
-<li><code>gnome-screenshot</code> (for screen capture)</li>
+<li>One screen-capture binary, depending on your compositor:</li>
+<li>GNOME / Unity: <code>gnome-screenshot</code></li>
+<li>sway, Hyprland, Wayfire, river, or other wlroots-based compositors: <code>grim</code></li>
 </ul>
+<p>WaySnip auto-detects the compositor via <code>XDG_CURRENT_DESKTOP</code> and falls through to the next backend if the preferred one isn't installed or fails. The fall-through order is the preferred binary, then the <code>org.freedesktop.portal.Screenshot</code> D-Bus portal, then the other binary.</p>
+<p>On GNOME 49 and newer (Ubuntu 26.04+), <code>gnome-screenshot</code> no longer has access to the shell's screenshot API: it fails with <code>AccessDenied</code>, or on some builds hangs until WaySnip's timeout. WaySnip goes to the portal first there. <code>waysnip setup</code> pre-grants the portal permission so captures stay silent (no per-shot dialog).</p>
 <p>Install system dependencies on Ubuntu/Debian:</p>
-<div class="highlight"><pre><span></span><code>sudo<span class="w"> </span>apt<span class="w"> </span>install<span class="w"> </span>wl-clipboard<span class="w"> </span>gnome-screenshot
+<div class="highlight"><pre><span></span><code><span class="c1"># GNOME / Unity</span>
+sudo<span class="w"> </span>apt<span class="w"> </span>install<span class="w"> </span>wl-clipboard<span class="w"> </span>gnome-screenshot
+
+<span class="c1"># sway / Hyprland / wlroots</span>
+sudo<span class="w"> </span>apt<span class="w"> </span>install<span class="w"> </span>wl-clipboard<span class="w"> </span>grim
 </code></pre></div>
-<h2 id="install-via-pipx-recommended">Install via pipx (recommended)</h2>
+<h2 id="install-via-uv-recommended">Install via uv (recommended)</h2>
+<div class="highlight"><pre><span></span><code>uv<span class="w"> </span>tool<span class="w"> </span>install<span class="w"> </span>waysnip
+</code></pre></div>
+<p>If you don't have <a href="https://docs.astral.sh/uv/">uv</a>, install it with <code>curl -LsSf https://astral.sh/uv/install.sh | sh</code>.</p>
+<h2 id="install-via-pipx">Install via pipx</h2>
 <div class="highlight"><pre><span></span><code>pipx<span class="w"> </span>install<span class="w"> </span>waysnip
 </code></pre></div>
 <h2 id="install-via-pip">Install via pip</h2>
@@ -725,8 +759,9 @@ pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </s
 </ol>
 <p>The setup also restarts <code>gsd-media-keys</code> so the keybindings take effect immediately.</p>
 <h2 id="uninstall">Uninstall</h2>
-<div class="highlight"><pre><span></span><code>waysnip<span class="w"> </span>uninstall<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>pipx<span class="w"> </span>uninstall<span class="w"> </span>waysnip
+<div class="highlight"><pre><span></span><code>waysnip<span class="w"> </span>uninstall<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>uv<span class="w"> </span>tool<span class="w"> </span>uninstall<span class="w"> </span>waysnip
 </code></pre></div>
+<p>Use <code>pipx uninstall waysnip</code> or <code>pip uninstall waysnip</code> instead if that's how you installed.</p>
 <p><code>waysnip uninstall</code> removes keybindings, the autostart entry, and the launcher wrapper. It also restores GNOME's default screenshot keys.</p>
 
 
@@ -777,10 +812,10 @@ pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </s
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.sections", "content.code.copy"], "search": "../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.sections", "content.code.copy"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
-      <script src="../assets/javascripts/bundle.79ae519e.min.js"></script>
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>

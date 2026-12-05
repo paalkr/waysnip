@@ -21,7 +21,7 @@
       
       
       <link rel="icon" href="../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.6">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -29,10 +29,10 @@
       
     
     
-      <link rel="stylesheet" href="../assets/stylesheets/main.484c7ddc.min.css">
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
       
         
-        <link rel="stylesheet" href="../assets/stylesheets/palette.ab4e12ef.min.css">
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
       
       
 
@@ -829,14 +829,15 @@
 <h2 id="full-example-config">Full example config</h2>
 <p>All values shown are the defaults:</p>
 <div class="highlight"><pre><span></span><code><span class="k">[capture]</span>
-<span class="n">after_capture</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;editor&quot;</span><span class="w">       </span><span class="c1"># &quot;editor&quot;, &quot;clipboard&quot;, &quot;save&quot;, &quot;clipboard+save&quot;</span>
+<span class="n">after_capture</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"editor"</span><span class="w">       </span><span class="c1"># "editor", "clipboard", "save", "clipboard+save"</span>
 <span class="n">auto_copy_clipboard</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span>
 <span class="n">show_cursor</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span>
+<span class="n">auto_save</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="w">               </span><span class="c1"># save snips to the gallery without pressing Ctrl+S</span>
 
 <span class="k">[save]</span>
-<span class="n">directory</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;~/Pictures/Screenshots&quot;</span>
-<span class="n">pattern</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;Screenshot_%Y-%m-%d_%H-%M-%S.png&quot;</span>
-<span class="n">mode</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;annotated&quot;</span><span class="w">             </span><span class="c1"># &quot;annotated&quot; or &quot;editable&quot;</span>
+<span class="n">directory</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"~/Pictures/Screenshots"</span>
+<span class="n">pattern</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"Screenshot_%Y-%m-%d_%H-%M-%S.png"</span>
+<span class="n">mode</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"annotated"</span><span class="w">             </span><span class="c1"># "annotated" or "editable"</span>
 
 <span class="k">[editor]</span>
 <span class="n">copy_on_save</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span>
@@ -849,7 +850,7 @@
 
 <span class="k">[tray]</span>
 <span class="n">enabled</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span>
-<span class="n">left_click_action</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;region&quot;</span>
+<span class="n">left_click_action</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"region"</span>
 </code></pre></div>
 <h2 id="section-reference">Section reference</h2>
 <h3 id="capture">[capture]</h3>
@@ -880,6 +881,12 @@
 <td>bool</td>
 <td><code>false</code></td>
 <td>Include the cursor in captures</td>
+</tr>
+<tr>
+<td><code>auto_save</code></td>
+<td>bool</td>
+<td><code>true</code></td>
+<td>Save fresh snips to the gallery immediately, and persist on Ctrl+C in the editor, without needing Ctrl+S</td>
 </tr>
 </tbody>
 </table>
@@ -997,11 +1004,11 @@
 </tbody>
 </table>
 <h2 id="per-tool-properties">Per-tool properties</h2>
-<p>Each annotation tool remembers its own drawing settings (color, width, opacity, font, etc.) independently. When you change the pen color while using the arrow tool, that color is remembered for arrows but doesn't affect rectangles or other tools.</p>
+<p>Each annotation tool remembers its own drawing settings (color, width, opacity, font, etc.) independently. When you change the pen color while using the arrow tool, or on a selected arrow, that color is remembered for arrows but doesn't affect rectangles or other tools.</p>
 <p>Per-tool properties are stored in:</p>
 <div class="highlight"><pre><span></span><code>~/.config/waysnip/tool_state.json
 </code></pre></div>
-<p>This file is loaded when the editor opens and saved when it closes. You don't need to edit it manually.</p>
+<p>This file is loaded when the editor opens and saved when it closes; an editor writes back only the tools changed in it, so two open editors don't overwrite each other. You don't need to edit it manually. <strong>Edit → Reset Tool Defaults</strong> returns every tool to the built-in defaults.</p>
 <p>To reset all tools to their defaults, use <strong>Edit &gt; Reset Tool Defaults</strong> in the editor menu bar.</p>
 
 
@@ -1052,10 +1059,10 @@
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.sections", "content.code.copy"], "search": "../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.sections", "content.code.copy"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
-      <script src="../assets/javascripts/bundle.79ae519e.min.js"></script>
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>

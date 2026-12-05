@@ -19,7 +19,7 @@
       
       
       <link rel="icon" href="../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.6">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -27,10 +27,10 @@
       
     
     
-      <link rel="stylesheet" href="../assets/stylesheets/main.484c7ddc.min.css">
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
       
         
-        <link rel="stylesheet" href="../assets/stylesheets/palette.ab4e12ef.min.css">
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
       
       
 
@@ -515,6 +515,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#printscreen-doesnt-work-while-a-tray-menu-is-open" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PrintScreen doesn't work while a tray menu is open
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#saved-image-looks-flat-cant-re-edit-annotations" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -563,6 +574,17 @@
     <span class="md-ellipsis">
       
         WaySnip doesn't start in the tray on login
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#where-are-the-logs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where are the logs?
       
     </span>
   </a>
@@ -615,6 +637,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#printscreen-doesnt-work-while-a-tray-menu-is-open" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PrintScreen doesn't work while a tray menu is open
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#saved-image-looks-flat-cant-re-edit-annotations" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -669,6 +702,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#where-are-the-logs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where are the logs?
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -696,6 +740,10 @@
 /usr/libexec/gsd-media-keys<span class="w"> </span><span class="p">&amp;</span>
 </code></pre></div>
 <p>If that doesn't help, log out and back in.</p>
+<h2 id="printscreen-doesnt-work-while-a-tray-menu-is-open">PrintScreen doesn't work while a tray menu is open</h2>
+<p>While any system-tray application's context menu is open (waysnip's or another app's), pressing PrintScreen does nothing. This is GNOME Shell behavior, not a waysnip bug. The same suppression happens whether your shortcut runs waysnip or any other command.</p>
+<p>The mechanism: <code>gnome-settings-daemon</code> registers user custom keybindings with a mode mask of <code>NORMAL | OVERVIEW</code> only (<a href="https://github.com/GNOME/gnome-settings-daemon/blob/master/plugins/media-keys/shortcuts-list.h"><code>shortcuts-list.h</code></a>). When any popup menu is open, GNOME Shell's <code>Main.actionMode</code> is <code>POPUP</code>, and its <a href="https://github.com/GNOME/gnome-shell/blob/main/js/ui/windowManager.js"><code>_filterKeybinding()</code></a> slot tells mutter to drop the binding because the masks don't intersect. Same outcome on X11 via a different code path (the popup installs an X11 keyboard grab).</p>
+<p>Workaround: close the menu first with Esc, then press PrintScreen.</p>
 <h2 id="saved-image-looks-flat-cant-re-edit-annotations">Saved image looks flat, can't re-edit annotations</h2>
 <p>The save mode must be <code>"annotated"</code> (the default). Check your config:</p>
 <div class="highlight"><pre><span></span><code>waysnip<span class="w"> </span>config<span class="w"> </span>--edit
@@ -707,13 +755,15 @@
 </code></pre></div>
 <p>Or edit <code>~/.config/waysnip/config.toml</code> directly and change <code>directory</code> under <code>[save]</code>.</p>
 <h2 id="how-do-i-uninstall-completely">How do I uninstall completely?</h2>
-<div class="highlight"><pre><span></span><code>waysnip<span class="w"> </span>uninstall<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>pipx<span class="w"> </span>uninstall<span class="w"> </span>waysnip
+<div class="highlight"><pre><span></span><code>waysnip<span class="w"> </span>uninstall<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>uv<span class="w"> </span>tool<span class="w"> </span>uninstall<span class="w"> </span>waysnip
 </code></pre></div>
 <p><code>waysnip uninstall</code> removes keybindings, the autostart entry, the launcher wrapper, and restores GNOME's default screenshot keys.</p>
 <h2 id="multi-monitor-capture-looks-wrong">Multi-monitor: capture looks wrong</h2>
 <p>Different DPI across monitors is a known limitation. Region and fullscreen captures work across all monitors, but mixed DPI setups can cause scaling issues. This is being improved.</p>
 <h2 id="waysnip-doesnt-start-in-the-tray-on-login">WaySnip doesn't start in the tray on login</h2>
 <p>Make sure you ran <code>waysnip setup</code>. This creates an autostart entry at <code>~/.config/autostart/waysnip.desktop</code>. Check that the file exists and that <code>X-GNOME-Autostart-enabled</code> is set to <code>true</code>.</p>
+<h2 id="where-are-the-logs">Where are the logs?</h2>
+<p>WaySnip logs to <code>~/.local/state/waysnip/waysnip.log</code> (or <code>$XDG_STATE_HOME/waysnip/</code>): which capture backend was used and how long it took, commands the tray received, where snips were auto-saved, and crashes. The file is rotated daily and at 5 MB, and rotated files older than 7 days are deleted.</p>
 
 
 
@@ -763,10 +813,10 @@
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.sections", "content.code.copy"], "search": "../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.sections", "content.code.copy"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
-      <script src="../assets/javascripts/bundle.79ae519e.min.js"></script>
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>

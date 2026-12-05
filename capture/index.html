@@ -21,7 +21,7 @@
       
       
       <link rel="icon" href="../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.6">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -29,10 +29,10 @@
       
     
     
-      <link rel="stylesheet" href="../assets/stylesheets/main.484c7ddc.min.css">
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
       
         
-        <link rel="stylesheet" href="../assets/stylesheets/palette.ab4e12ef.min.css">
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
       
       
 
@@ -425,6 +425,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#capture-backends" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Capture backends
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -649,6 +660,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#capture-backends" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Capture backends
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -713,6 +735,35 @@
 <p>When <code>auto_copy_clipboard</code> is enabled (default), the capture is always copied to the clipboard regardless of the <code>after_capture</code> setting.</p>
 <h2 id="multi-monitor">Multi-monitor</h2>
 <p>WaySnip captures across all monitors in region and fullscreen modes. Different DPI monitors are a known limitation that is being improved.</p>
+<h2 id="capture-backends">Capture backends</h2>
+<p>WaySnip picks the order of its capture backends from the active compositor (read from <code>XDG_CURRENT_DESKTOP</code>), and on GNOME from its version:</p>
+<table>
+<thead>
+<tr>
+<th>Compositor</th>
+<th>Tried in order</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GNOME 49 and newer</td>
+<td>screenshot portal, <code>gnome-screenshot</code>, <code>grim</code></td>
+</tr>
+<tr>
+<td>GNOME before 49, Unity</td>
+<td><code>gnome-screenshot</code>, screenshot portal, <code>grim</code></td>
+</tr>
+<tr>
+<td>sway, Hyprland, Wayfire, river, wlroots</td>
+<td><code>grim</code>, screenshot portal, <code>gnome-screenshot</code></td>
+</tr>
+<tr>
+<td>Other / unknown</td>
+<td><code>gnome-screenshot</code>, screenshot portal, <code>grim</code></td>
+</tr>
+</tbody>
+</table>
+<p>If a backend is missing or fails (timeout, nonzero return, empty output), WaySnip tries the next one. Each capture is logged with the backend used and how long it took (see <a href="../faq/#where-are-the-logs">FAQ</a>). Install whichever fits your compositor (see <a href="../install/">Install</a>).</p>
 
 
 
@@ -762,10 +813,10 @@
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.sections", "content.code.copy"], "search": "../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.sections", "content.code.copy"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
-      <script src="../assets/javascripts/bundle.79ae519e.min.js"></script>
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>
