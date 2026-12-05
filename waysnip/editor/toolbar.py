@@ -164,6 +164,28 @@ def _make_crop_icon() -> QIcon:
     return QIcon(pm)
 
 
+def _make_history_icon(redo: bool) -> QIcon:
+    """A curved arrow pointing left (undo) or right (redo)."""
+    pm, p = _icon()
+    if redo:
+        # Mirror so the same drawing points the other way.
+        p.translate(28, 0)
+        p.scale(-1, 1)
+    color = QColor(210, 210, 210)
+    p.setPen(QPen(color, 2.2, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
+    path = QPainterPath()
+    path.moveTo(8, 11)
+    path.lineTo(17, 11)
+    path.cubicTo(23, 11, 23, 22, 17, 22)
+    path.lineTo(11, 22)
+    p.drawPath(path)
+    p.setPen(Qt.PenStyle.NoPen)
+    p.setBrush(color)
+    p.drawPolygon(QPolygonF([QPointF(3, 11), QPointF(9, 6), QPointF(9, 16)]))
+    p.end()
+    return QIcon(pm)
+
+
 # Tool definitions: (name, display_name, icon_factory)
 _TOOL_DEFS = [
     ("select", "Select", _make_select_icon),
@@ -212,6 +234,14 @@ class AnnotationToolbar(QToolBar):
             self._actions["select"].setChecked(True)
 
         self._action_group.triggered.connect(self._on_action_triggered)
+
+    def add_history_actions(self, undo: QAction, redo: QAction) -> None:
+        """Add the editor's Undo and Redo actions after the tools."""
+        self.addSeparator()
+        undo.setIcon(_make_history_icon(redo=False))
+        redo.setIcon(_make_history_icon(redo=True))
+        self.addAction(undo)
+        self.addAction(redo)
 
     def _on_action_triggered(self, action: QAction) -> None:
         name = action.data()

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import os
 import sys
 from pathlib import Path
@@ -14,6 +15,7 @@ from PyQt6.QtWidgets import QApplication
 
 from waysnip.config import AppConfig
 from waysnip.constants import APP_DISPLAY_NAME, SOCKET_NAME_TEMPLATE
+from waysnip.log import setup_logging
 
 # ---------------------------------------------------------------------------
 # Optional imports for modules built by other agents.  Stubs are used when
@@ -24,6 +26,8 @@ from waysnip.capture.region_selector import RegionSelector
 from waysnip.capture.clipboard import ClipboardManager
 from waysnip.editor.editor_window import EditorWindow
 from waysnip.save import save_screenshot
+
+log = logging.getLogger("waysnip.app")
 
 
 def _socket_name() -> str:
@@ -96,7 +100,7 @@ class WaySnipApp:
         # Remove stale socket if present.
         QLocalServer.removeServer(_socket_name())
         if not self._server.listen(_socket_name()):
-            print(f"Warning: could not start IPC server: {self._server.errorString()}")
+            log.warning("could not start IPC server: %s", self._server.errorString())
             return
         self._server.newConnection.connect(self._on_new_connection)
 
@@ -111,11 +115,12 @@ class WaySnipApp:
             msg = json.loads(data.decode())
             self._dispatch(msg.get("command", "region"))
         except (json.JSONDecodeError, UnicodeDecodeError):
-            pass
+            log.warning("IPC: unreadable message %r", data[:200])
 
     # ---- Command dispatch --------------------------------------------------
 
     def _dispatch(self, command: str) -> None:
+        log.info("command: %s", command)
         if command == "tray":
             # Just stay in tray, no action
             return
@@ -216,6 +221,7 @@ class WaySnipApp:
     def _save_to_gallery(self, pixmap):
         """Save a fresh (un-annotated) snip and refresh the gallery."""
         path = self._save_pixmap(pixmap, original_pixmap=pixmap)
+        log.info("auto-saved snip to %s", path)
         if self._gallery_window is not None:
             self._gallery_window.refresh()
         return path
@@ -223,6 +229,7 @@ class WaySnipApp:
     def _open_editor(self, pixmap, autosaved_path=None) -> None:
         autosaved = str(autosaved_path) if autosaved_path else None
         win = EditorWindow(pixmap, self._config, autosaved_path=autosaved)
+        win.gallery_requested.connect(self.do_open_gallery)
         # Keep a reference so the window isn't garbage collected
         if not hasattr(self, "_editor_windows"):
             self._editor_windows = []
@@ -275,7 +282,8 @@ class WaySnipApp:
     def _load_stylesheet(self) -> None:
         qss_path = Path(__file__).parent / "resources" / "style.qss"
         if qss_path.exists():
-            self._app.setStyleSheet(qss_path.read_text())
+            icons = (qss_path.parent / "icons").as_posix()
+            self._app.setStyleSheet(qss_path.read_text().replace("@ICONS@", icons))
 
 
 
@@ -285,11 +293,21 @@ class WaySnipApp:
 
 def run(command: str) -> None:
     """Start WaySnip or talk to an existing instance."""
+    setup_logging()
     # We need a QApplication for QLocalSocket even when just sending IPC.
     _temp_app = QApplication.instance() or QApplication(sys.argv)
 
     if _try_send_to_running_instance(command):
+        log.info("sent %r to the running instance", command)
         sys.exit(0)
+
+    from importlib.metadata import PackageNotFoundError, version
+
+    try:
+        app_version = version("waysnip")
+    except PackageNotFoundError:
+        app_version = "unknown"
+    log.info("starting WaySnip %s (%s), command %r", app_version, sys.executable, command)
 
     app = WaySnipApp(command)
     sys.exit(app.start())

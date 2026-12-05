@@ -88,17 +88,46 @@ class TestToolPropertyStorePersistence:
     def test_save_creates_file(self, tmp_config_dir):
         store = ToolPropertyStore()
         store._STATE_FILE = tmp_config_dir / "tool_state.json"
+        store.update("highlight", {"pen_width": 12})
         store.save()
         assert (tmp_config_dir / "tool_state.json").exists()
 
-    def test_save_creates_valid_json(self, tmp_config_dir):
+    def test_save_writes_only_changed_tools(self, tmp_config_dir):
         store = ToolPropertyStore()
         store._STATE_FILE = tmp_config_dir / "tool_state.json"
+        store.update("highlight", {"pen_width": 12})
         store.save()
         with open(tmp_config_dir / "tool_state.json") as f:
             data = json.load(f)
         assert "highlight" in data
-        assert "rectangle" in data
+        assert "rectangle" not in data
+
+    def test_save_without_changes_writes_nothing(self, tmp_config_dir):
+        store = ToolPropertyStore()
+        store._STATE_FILE = tmp_config_dir / "tool_state.json"
+        store.save()
+        assert not (tmp_config_dir / "tool_state.json").exists()
+
+    def test_two_editors_keep_each_others_changes(self, tmp_config_dir, monkeypatch):
+        monkeypatch.setattr(ToolPropertyStore, "_STATE_FILE", tmp_config_dir / "tool_state.json")
+        first = ToolPropertyStore.load()
+        second = ToolPropertyStore.load()
+        first.update("text", {"pen_color": "#ff00ff00"})
+        first.save()
+        second.update("rectangle", {"pen_width": 9})
+        second.save()  # closes last
+        loaded = ToolPropertyStore.load()
+        assert loaded.get("text")["pen_color"] == "#ff00ff00"
+        assert loaded.get("rectangle")["pen_width"] == 9
+
+    def test_reset_all_is_saved(self, tmp_config_dir, monkeypatch):
+        monkeypatch.setattr(ToolPropertyStore, "_STATE_FILE", tmp_config_dir / "tool_state.json")
+        store = ToolPropertyStore.load()
+        store.update("text", {"pen_color": "#ff00ff00"})
+        store.save()
+        store.reset_all()
+        store.save()
+        assert ToolPropertyStore.load().get("text")["pen_color"] == "#ffffffff"
 
     def test_load_returns_defaults_when_no_file(self, tmp_config_dir, monkeypatch):
         state_file = tmp_config_dir / "tool_state.json"

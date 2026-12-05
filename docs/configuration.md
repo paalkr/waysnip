@@ -99,7 +99,7 @@ Drawing defaults (color, width, opacity, font) are now stored per-tool. See [Per
 
 ## Per-tool properties
 
-Each annotation tool remembers its own drawing settings (color, width, opacity, font, etc.) independently. When you change the pen color while using the arrow tool, that color is remembered for arrows but doesn't affect rectangles or other tools.
+Each annotation tool remembers its own drawing settings (color, width, opacity, font, etc.) independently. When you change the pen color while using the arrow tool, or on a selected arrow, that color is remembered for arrows but doesn't affect rectangles or other tools.
 
 Per-tool properties are stored in:
 
@@ -107,6 +107,6 @@ Per-tool properties are stored in:
 ~/.config/waysnip/tool_state.json
 ```
 
-This file is loaded when the editor opens and saved when it closes. You don't need to edit it manually.
+This file is loaded when the editor opens and saved when it closes; an editor writes back only the tools changed in it, so two open editors don't overwrite each other. You don't need to edit it manually. **Edit → Reset Tool Defaults** returns every tool to the built-in defaults.
 
 To reset all tools to their defaults, use **Edit > Reset Tool Defaults** in the editor menu bar.

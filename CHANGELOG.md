@@ -3,6 +3,32 @@
 All notable changes to WaySnip will be documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.6.0] - 2026-12-06
+
+First non-beta release of 0.6.0; includes everything from 0.6.0b1 to 0.6.0b3.
+
+### Added
+- Pen and fill colors in one dialog: either color button opens it, a Pen/Fill selector picks which one the picker edits, and OK applies both as one undo step. Its quick colors start with fully transparent, followed by recent colors. Transparent colors show a checkerboard.
+- Undo and Redo buttons in the toolbar, after Crop. They are greyed out when there is nothing to undo or redo, and the tooltip names the step.
+- File → Open Gallery (Ctrl+G) in the editor.
+- Text boxes and numbered markers resize from their corner handles: a text box scales its font, a marker keeps its round shape. The opposite corner stays in place. Freehand and highlight strokes now resize too.
+- Persistent log file at `~/.local/state/waysnip/waysnip.log`: capture backend and timing, tray commands, auto-save paths and crashes. Rotated daily and at 5 MB; files older than 7 days are deleted.
+
+### Changed
+- On GNOME 49 and newer the screenshot portal is tried first. `gnome-screenshot` can hang there until the 10-second timeout, which made every capture slow.
+- A shape stays selected after you draw it, so property changes apply to it straight away.
+- Restyling a selected shape also sets the defaults of that shape's tool, also when the Select tool is active. An editor saves only the tools changed in it, so two open editors no longer overwrite each other's defaults.
+- Numbered markers: Fill is now the circle color and Pen the number color (it was the other way round). The built-in defaults are swapped to match, but defaults saved by an earlier version will show the colors flipped once; use Edit → Reset Tool Defaults or pick the colors again.
+- The opacity slider stops at 5 %: a fully transparent annotation could not be seen or selected.
+- The font field opens the font list on a click anywhere in it.
+
+### Fixed
+- Text boxes: clicking on the text now selects the box and dragging moves it (only a thin edge used to work); the text no longer stays highlighted after editing; the box and its handles follow font size changes and typing; Pen and Fill now change the text and background colors of a selected box, and new boxes take the fill color.
+- Numbered markers: Pen and Fill now change a selected marker.
+- Resize handles stay fully visible on shapes with low opacity.
+- Moving several shapes at once is one undo step that puts all of them back; property changes (colors, width, opacity, font) can be undone, with a slider drag counted as one step.
+- Spin box and dropdown arrows were invisible with WaySnip's stylesheet.
+
 ## [0.6.0b3] - 2026-06-03
 
 ### Fixed

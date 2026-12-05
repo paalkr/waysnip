@@ -4,7 +4,7 @@ All tools are available from the toolbar at the top of the editor. Each has a si
 
 ## Select (V)
 
-The default tool. Click an annotation to select it, drag to move it. Selected annotations show resize handles at the corners and edges. Hold **Ctrl** and click to add to the selection.
+The default tool. Click an annotation to select it, drag to move it. Selected annotations show resize handles at the corners and edges; text boxes and numbered markers have corner handles only and scale proportionally. Hold **Ctrl** and click to add to the selection. A shape you have just drawn stays selected, so changes in the properties panel apply to it straight away.
 
 - **Delete** removes selected annotations
 - **Ctrl+D** clones (duplicates) selected annotations
@@ -41,11 +41,11 @@ Click and drag to draw a line. Supports solid, dashed, and dotted styles.
 
 ## Text (T)
 
-Click to place a text box, then type. Double-click an existing text annotation to re-edit it. Font family and size are configurable.
+Click to place a text box, then type. Double-click an existing text annotation to re-edit it. Font family and size are configurable. Pen is the text color and Fill the background. Dragging a corner handle scales the font.
 
 ## Numbered marker (N)
 
-Click to place a numbered circle. Numbers auto-increment (1, 2, 3, ...). If you delete a marker, the remaining markers renumber automatically.
+Click to place a numbered circle. Numbers auto-increment (1, 2, 3, ...). If you delete a marker, the remaining markers renumber automatically. Fill is the circle color and Pen the number color. Dragging a corner handle resizes the marker.
 
 ## Freehand pen (P)
 

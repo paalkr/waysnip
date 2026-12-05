@@ -13,12 +13,17 @@ Mutter's private screenshot API allow-list — on GNOME 49+ (Ubuntu 26.04)
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import subprocess
 import tempfile
 import time
 from pathlib import Path
 from urllib.parse import unquote, urlparse
+
+import logging
+
+log = logging.getLogger("waysnip.capture")
 
 _GNOME_TOKENS = frozenset({"gnome", "gnome-classic", "gnome-flashback", "unity"})
 _WLROOTS_TOKENS = frozenset({"sway", "hyprland", "wlroots", "wayfire", "river", "miracle-wm"})
@@ -33,11 +38,29 @@ def _desktop_tokens() -> set[str]:
     return {tok.strip().lower() for tok in raw.split(":") if tok.strip()}
 
 
+def _gnome_shell_major() -> int | None:
+    """Return GNOME Shell's major version, or None if it can't be read."""
+    try:
+        result = subprocess.run(
+            ["gnome-shell", "--version"], capture_output=True, text=True, timeout=2
+        )
+    except (FileNotFoundError, subprocess.TimeoutExpired):
+        return None
+    match = re.search(r"(\d+)(?:\.\d+)*\s*$", result.stdout.strip())
+    return int(match.group(1)) if match else None
+
+
 def _backend_order() -> list[str]:
     tokens = _desktop_tokens()
     if tokens & _WLROOTS_TOKENS:
         return ["grim", "portal", "gnome-screenshot"]
     if tokens & _GNOME_TOKENS:
+        # GNOME 49 took gnome-screenshot off Mutter's screenshot allow-list.
+        # Depending on the build it then fails with AccessDenied or falls
+        # back to X11 and hangs until our timeout, so go to the portal first.
+        major = _gnome_shell_major()
+        if major is not None and major >= 49:
+            return ["portal", "gnome-screenshot", "grim"]
         return ["gnome-screenshot", "portal", "grim"]
     return ["gnome-screenshot", "portal", "grim"]
 
@@ -61,16 +84,16 @@ def _run_capture(cmd: list[str], path: Path, name: str) -> bool:
     try:
         result = subprocess.run(cmd, capture_output=True, timeout=10)
     except FileNotFoundError:
-        print(f"{name} not installed")
+        log.warning(f"{name} not installed")
         return False
     except subprocess.TimeoutExpired:
-        print(f"{name} timed out")
+        log.warning(f"{name} timed out")
         return False
     if result.returncode != 0:
-        print(f"{name} failed: {result.stderr.decode(errors='replace').strip()}")
+        log.warning(f"{name} failed: {result.stderr.decode(errors='replace').strip()}")
         return False
     if not path.exists() or path.stat().st_size == 0:
-        print(f"{name} produced no output")
+        log.warning(f"{name} produced no output")
         return False
     return True
 
@@ -90,16 +113,16 @@ def _portal_screenshot_request(interactive: bool) -> tuple[int | None, str]:
         from PyQt6.QtCore import QCoreApplication, QEventLoop, QObject, QTimer, pyqtSlot
         from PyQt6.QtDBus import QDBusConnection, QDBusInterface, QDBusMessage
     except ImportError as exc:
-        print(f"portal: QtDBus unavailable ({exc})")
+        log.warning(f"portal: QtDBus unavailable ({exc})")
         return None, ""
 
     if QCoreApplication.instance() is None:
-        print("portal: no Qt application running")
+        log.warning("portal: no Qt application running")
         return None, ""
 
     bus = QDBusConnection.sessionBus()
     if not bus.isConnected():
-        print("portal: session bus not connected")
+        log.warning("portal: session bus not connected")
         return None, ""
 
     # Predict the Request object path so we can subscribe before calling
@@ -140,7 +163,7 @@ def _portal_screenshot_request(interactive: bool) -> tuple[int | None, str]:
         )
 
     if not _subscribe(request_path):
-        print("portal: could not subscribe to Response signal")
+        log.warning("portal: could not subscribe to Response signal")
         return None, ""
 
     iface = QDBusInterface(
@@ -153,7 +176,7 @@ def _portal_screenshot_request(interactive: bool) -> tuple[int | None, str]:
         "Screenshot", "", {"handle_token": token, "interactive": interactive}
     )
     if reply.type() == QDBusMessage.MessageType.ErrorMessage:
-        print(f"portal: {reply.errorName()}: {reply.errorMessage()}")
+        log.warning(f"portal: {reply.errorName()}: {reply.errorMessage()}")
         _unsubscribe(request_path)
         return None, ""
 
@@ -165,7 +188,7 @@ def _portal_screenshot_request(interactive: bool) -> tuple[int | None, str]:
     if actual_path and actual_path != request_path:
         _unsubscribe(request_path)
         if not _subscribe(actual_path):
-            print("portal: could not subscribe to Response signal (actual path)")
+            log.warning("portal: could not subscribe to Response signal (actual path)")
             return None, ""
         request_path = actual_path
 
@@ -178,7 +201,7 @@ def _portal_screenshot_request(interactive: bool) -> tuple[int | None, str]:
     _unsubscribe(request_path)
 
     if "response" not in result:
-        print("portal: timed out waiting for Response")
+        log.warning("portal: timed out waiting for Response")
         return None, ""
 
     uri = ""
@@ -200,22 +223,22 @@ def _capture_via_portal(path: Path, show_cursor: bool) -> bool:  # noqa: ARG001
     if response is None:
         return False
     if response == 1:
-        print("portal: cancelled by user")
+        log.info("portal: cancelled by user")
         return False
     if response != 0:
-        print("portal: silent capture denied, retrying with permission dialog")
+        log.info("portal: silent capture denied, retrying with permission dialog")
         response, uri = _portal_screenshot_request(interactive=True)
         if response != 0:
-            print(f"portal: request denied or cancelled (response={response})")
+            log.warning(f"portal: request denied or cancelled (response={response})")
             return False
 
     if not uri.startswith("file://"):
-        print(f"portal: unusable screenshot uri {uri!r}")
+        log.warning(f"portal: unusable screenshot uri {uri!r}")
         return False
 
     src = Path(unquote(urlparse(uri).path))
     if not src.exists() or src.stat().st_size == 0:
-        print(f"portal: screenshot file missing or empty: {src}")
+        log.warning(f"portal: screenshot file missing or empty: {src}")
         return False
 
     # Move into our temp path so the portal's copy (often dropped in the
@@ -240,9 +263,16 @@ def capture_fullscreen(show_cursor: bool = False) -> Path | None:
     tmp.close()
     path = Path(tmp.name)
 
-    for backend in _backend_order():
+    order = _backend_order()
+    log.info("capture: desktop %r, trying %s",
+             os.environ.get("XDG_CURRENT_DESKTOP", ""), " -> ".join(order))
+    for backend in order:
+        started = time.monotonic()
         if _BACKENDS[backend](path, show_cursor):
+            log.info("capture: %s succeeded in %.2fs", backend, time.monotonic() - started)
             return path
+        log.warning("capture: %s failed after %.2fs", backend, time.monotonic() - started)
 
+    log.error("capture: every backend failed")
     path.unlink(missing_ok=True)
     return None

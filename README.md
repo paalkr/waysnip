@@ -8,7 +8,7 @@ Tested on Ubuntu 24.04 with GNOME Shell 46. Also supports sway, Hyprland, Wayfir
 
 - Region and fullscreen capture with frozen screen (menus don't close)
 - 11 annotation tools: rectangle, ellipse, arrow, line, text, numbered markers, freehand pen, highlight, blur/pixelate, crop
-- Color picker with recent colors, stroke width, opacity, font controls
+- Pen and fill colors in one dialog with quick colors, stroke width, opacity, font controls
 - Undo/redo, clone, multi-select, keyboard shortcuts for every tool
 - Re-editable annotations stored as PNG metadata
 - Gallery with thumbnail browser
@@ -43,9 +43,9 @@ waysnip setup
 - Linux with Wayland
 - Python 3.12+
 - `wl-clipboard`
-- `gnome-screenshot` on GNOME / Unity, `grim` on sway / Hyprland / Wayfire / wlroots (`gnome-screenshot` is pre-installed on Ubuntu 24.04)
+- `gnome-screenshot` on GNOME before 49 / Unity, `grim` on sway / Hyprland / Wayfire / wlroots (`gnome-screenshot` is pre-installed on Ubuntu 24.04). GNOME 49 and newer use the screenshot portal, which needs nothing extra.
 
-WaySnip auto-detects the active compositor via `XDG_CURRENT_DESKTOP` and falls through to the other backend if the preferred one isn't installed or fails.
+WaySnip auto-detects the active compositor via `XDG_CURRENT_DESKTOP` (and the GNOME version) and falls through to the next backend if one isn't installed or fails: see [Capture backends](https://paalkr.github.io/waysnip/capture/#capture-backends).
 
 ## Quick start
 
@@ -78,6 +78,7 @@ WaySnip auto-detects the active compositor via `XDG_CURRENT_DESKTOP` and falls t
 | Ctrl+Shift+S | Save as |
 | Ctrl+C | Copy to clipboard |
 | Ctrl+D | Clone selected |
+| Ctrl+G | Open gallery |
 | Del | Delete selected |
 | Ctrl+Shift+] | Bring to front |
 | Ctrl+Shift+[ | Send to back |

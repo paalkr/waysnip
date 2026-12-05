@@ -11,6 +11,64 @@ import pytest
 from waysnip.capture import portal
 
 
+@pytest.fixture(autouse=True)
+def _no_gnome_version(monkeypatch):
+    """Keep tests independent of the GNOME Shell on the test machine."""
+    monkeypatch.setattr(portal, "_gnome_shell_major", lambda: None)
+
+
+class TestGnomeVersionOrder:
+    @pytest.mark.parametrize(
+        "major, expected",
+        [
+            (49, ["portal", "gnome-screenshot", "grim"]),
+            (50, ["portal", "gnome-screenshot", "grim"]),
+            (48, ["gnome-screenshot", "portal", "grim"]),
+            (None, ["gnome-screenshot", "portal", "grim"]),
+        ],
+    )
+    def test_gnome_order_by_version(self, monkeypatch, major, expected):
+        monkeypatch.setenv("XDG_CURRENT_DESKTOP", "GNOME")
+        monkeypatch.setattr(portal, "_gnome_shell_major", lambda: major)
+        assert portal._backend_order() == expected
+
+    def test_version_ignored_outside_gnome(self, monkeypatch):
+        monkeypatch.setattr(portal, "_gnome_shell_major", lambda: 49)
+        monkeypatch.setenv("XDG_CURRENT_DESKTOP", "sway")
+        assert portal._backend_order()[0] == "grim"
+        monkeypatch.setenv("XDG_CURRENT_DESKTOP", "KDE")
+        assert portal._backend_order()[0] == "gnome-screenshot"
+
+
+class TestGnomeShellMajor:
+    @pytest.mark.parametrize(
+        "stdout, expected",
+        [
+            ("GNOME Shell 49.5\n", 49),
+            ("GNOME Shell 46.0\n", 46),
+            ("GNOME Shell 50\n", 50),
+            ("", None),
+            ("garbage", None),
+        ],
+    )
+    def test_parse(self, monkeypatch, stdout, expected):
+        monkeypatch.undo()
+        monkeypatch.setattr(
+            portal.subprocess, "run",
+            lambda *a, **k: subprocess.CompletedProcess(a, 0, stdout=stdout, stderr=""),
+        )
+        assert portal._gnome_shell_major() == expected
+
+    def test_missing_binary(self, monkeypatch):
+        monkeypatch.undo()
+
+        def _raise(*a, **k):
+            raise FileNotFoundError
+
+        monkeypatch.setattr(portal.subprocess, "run", _raise)
+        assert portal._gnome_shell_major() is None
+
+
 class TestBackendOrder:
     @pytest.mark.parametrize(
         "xdg, expected_first",

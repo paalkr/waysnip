@@ -13,6 +13,7 @@ from waysnip.editor.commands import (
     MoveItemCommand,
     ResizeItemCommand,
     ChangePropertyCommand,
+    ChangePropertiesCommand,
 )
 
 __all__ = [
@@ -26,4 +27,5 @@ __all__ = [
     "MoveItemCommand",
     "ResizeItemCommand",
     "ChangePropertyCommand",
+    "ChangePropertiesCommand",
 ]

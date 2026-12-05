@@ -50,6 +50,7 @@ class EditorWindow(QMainWindow):
     """Main annotation editor window."""
 
     image_saved = pyqtSignal(str)
+    gallery_requested = pyqtSignal()
 
     def __init__(
         self,
@@ -179,6 +180,13 @@ class EditorWindow(QMainWindow):
 
         file_menu.addSeparator()
 
+        gallery_action = QAction("Open &Gallery", self)
+        gallery_action.setShortcut(QKeySequence("Ctrl+G"))
+        gallery_action.triggered.connect(self.gallery_requested.emit)
+        file_menu.addAction(gallery_action)
+
+        file_menu.addSeparator()
+
         close_action = QAction("C&lose", self)
         close_action.setShortcut(QKeySequence("Ctrl+W"))
         close_action.triggered.connect(self.close)
@@ -196,6 +204,26 @@ class EditorWindow(QMainWindow):
         redo_action.setShortcut(QKeySequence("Ctrl+Y"))
         redo_action.triggered.connect(self._scene.undo_stack.redo)
         edit_menu.addAction(redo_action)
+
+        # The same actions as buttons after the tools; greyed out when there
+        # is nothing to undo or redo, and the tooltip names the step.
+        # (Only the signals' own values are used: the stack may already be
+        # gone when the last of them arrives as the editor closes.)
+        stack = self._scene.undo_stack
+        stack.canUndoChanged.connect(undo_action.setEnabled)
+        stack.canRedoChanged.connect(redo_action.setEnabled)
+        stack.undoTextChanged.connect(
+            lambda text: undo_action.setToolTip(f"Undo {text} (Ctrl+Z)" if text else "Undo (Ctrl+Z)")
+        )
+        stack.redoTextChanged.connect(
+            lambda text: redo_action.setToolTip(f"Redo {text} (Ctrl+Y)" if text else "Redo (Ctrl+Y)")
+        )
+        undo_action.setEnabled(stack.canUndo())
+        redo_action.setEnabled(stack.canRedo())
+        undo_action.setToolTip("Undo (Ctrl+Z)")
+        redo_action.setToolTip("Redo (Ctrl+Y)")
+        self._undo_action, self._redo_action = undo_action, redo_action
+        self._toolbar.add_history_actions(undo_action, redo_action)
 
         edit_menu.addSeparator()
 
@@ -350,6 +378,9 @@ class EditorWindow(QMainWindow):
             self._properties.set_opacity(item.item_opacity)
             if is_blur:
                 self._properties._block_size_spin.setValue(item.block_size)
+            if is_text:
+                self._properties.set_font_family(item.font_family)
+                self._properties.set_font_size(item.font_size)
             self._properties.blockSignals(False)
 
     # --- Properties ---
@@ -363,14 +394,32 @@ class EditorWindow(QMainWindow):
                 store_props[k] = v.name(QColor.NameFormat.HexArgb)
             else:
                 store_props[k] = v
-        self._tool_store.update(self._current_tool_name, store_props)
+        # The defaults of the active tool and of every selected shape's own
+        # tool follow the change (restyling a text box with the Select tool
+        # sets the Text tool's defaults).
+        tools = {self._current_tool_name} | {
+            item.item_type
+            for item in self._scene.selectedItems()
+            if isinstance(item, BaseAnnotationItem)
+        }
+        for tool in tools:
+            self._tool_store.update(tool, store_props)
 
-        # Also apply to currently selected items
+        # Also apply to currently selected items, as one undo step
+        changes = []
         for item in self._scene.selectedItems():
             if isinstance(item, BaseAnnotationItem):
                 for key, value in props.items():
                     if hasattr(item, key):
-                        setattr(item, key, value)
+                        old = getattr(item, key)
+                        if isinstance(old, QColor):
+                            old = QColor(old)
+                        if old != value:
+                            changes.append((item, key, old, value))
+        if changes:
+            from waysnip.editor.commands import ChangePropertiesCommand
+
+            self._scene.undo_stack.push(ChangePropertiesCommand(changes))
 
     def _reset_tool_defaults(self) -> None:
         """Reset all tool drawing properties to code defaults."""
