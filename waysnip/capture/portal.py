@@ -217,7 +217,10 @@ def _capture_via_portal(path: Path, show_cursor: bool) -> bool:  # noqa: ARG001
     Tries a silent (non-interactive) request first — that works when the
     permission store has a grant for the app (``waysnip setup`` adds one).
     On denial, retries interactively, which shows the desktop's permission
-    dialog.  The portal has no show_cursor option; the parameter is ignored.
+    dialog, except on GNOME: there an interactive request opens GNOME's own
+    screenshot tool, and the region selector then showed the returned image
+    at the wrong scale (seen on GNOME 49.5).  The portal has no show_cursor
+    option; the parameter is ignored.
     """
     response, uri = _portal_screenshot_request(interactive=False)
     if response is None:
@@ -226,6 +229,12 @@ def _capture_via_portal(path: Path, show_cursor: bool) -> bool:  # noqa: ARG001
         log.info("portal: cancelled by user")
         return False
     if response != 0:
+        if _desktop_tokens() & _GNOME_TOKENS:
+            log.warning(
+                f"portal: silent capture denied (response={response}); "
+                "not retrying interactively on GNOME, it opens GNOME's own screenshot tool"
+            )
+            return False
         log.info("portal: silent capture denied, retrying with permission dialog")
         response, uri = _portal_screenshot_request(interactive=True)
         if response != 0:

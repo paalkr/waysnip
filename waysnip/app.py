@@ -11,7 +11,7 @@ from pathlib import Path
 from PyQt6.QtCore import QByteArray
 from PyQt6.QtGui import QPixmap
 from PyQt6.QtNetwork import QLocalServer, QLocalSocket
-from PyQt6.QtWidgets import QApplication
+from PyQt6.QtWidgets import QApplication, QSystemTrayIcon
 
 from waysnip.config import AppConfig
 from waysnip.constants import APP_DISPLAY_NAME, SOCKET_NAME_TEMPLATE
@@ -135,6 +135,16 @@ class WaySnipApp:
 
     # ---- Capture orchestration ---------------------------------------------
 
+    def _notify_capture_failed(self) -> None:
+        """Tell the user a capture failed instead of failing silently."""
+        log.error("capture failed, no screenshot taken")
+        if self._tray is not None:
+            self._tray.showMessage(
+                APP_DISPLAY_NAME,
+                "Screenshot failed. Details in ~/.local/state/waysnip/waysnip.log",
+                QSystemTrayIcon.MessageIcon.Warning,
+            )
+
     def do_capture_region(self) -> None:
         # Cancel any existing selector (retry/restart behavior).
         if self._region_selector is not None:
@@ -144,6 +154,7 @@ class WaySnipApp:
         show_cursor = self._config.capture.show_cursor
         path = capture_fullscreen(show_cursor=show_cursor)
         if path is None:
+            self._notify_capture_failed()
             return
         pixmap = QPixmap(str(path))
         if pixmap.isNull():
@@ -170,6 +181,7 @@ class WaySnipApp:
         show_cursor = self._config.capture.show_cursor
         path = capture_fullscreen(show_cursor=show_cursor)
         if path is None:
+            self._notify_capture_failed()
             return
         pixmap = QPixmap(str(path))
         if pixmap.isNull():

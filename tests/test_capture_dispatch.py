@@ -297,3 +297,29 @@ class TestCaptureFullscreenDispatch:
         # gnome-screenshot returned 0 but produced empty file -> fall through to grim
         assert result is not None and result.exists()
         result.unlink()
+
+
+class TestPortalInteractiveRetry:
+    """A denied silent portal request is retried interactively, except on GNOME."""
+
+    def _record_requests(self, monkeypatch):
+        calls: list[bool] = []
+
+        def fake_request(interactive: bool):
+            calls.append(interactive)
+            return 2, ""
+
+        monkeypatch.setattr(portal, "_portal_screenshot_request", fake_request)
+        return calls
+
+    def test_gnome_does_not_retry_interactively(self, monkeypatch, tmp_path):
+        monkeypatch.setenv("XDG_CURRENT_DESKTOP", "GNOME")
+        calls = self._record_requests(monkeypatch)
+        assert portal._capture_via_portal(tmp_path / "shot.png", False) is False
+        assert calls == [False]
+
+    def test_other_desktops_retry_interactively(self, monkeypatch, tmp_path):
+        monkeypatch.setenv("XDG_CURRENT_DESKTOP", "KDE")
+        calls = self._record_requests(monkeypatch)
+        assert portal._capture_via_portal(tmp_path / "shot.png", False) is False
+        assert calls == [False, True]
