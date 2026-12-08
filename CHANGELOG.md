@@ -3,6 +3,13 @@
 All notable changes to WaySnip will be documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.6.1] - 2026-12-08
+
+### Fixed
+- GNOME: when the screenshot portal denies a silent capture, WaySnip no longer retries interactively. On GNOME that opened GNOME's own screenshot tool, and the region selector then showed the returned image at the wrong scale. Other desktops still retry with the portal's permission dialog.
+- A failed capture now shows a tray notification pointing to the log instead of failing silently.
+- The version constant said 0.6.0b3 in 0.6.0.
+
 ## [0.6.0] - 2026-12-06
 
 First non-beta release of 0.6.0; includes everything from 0.6.0b1 to 0.6.0b3.
